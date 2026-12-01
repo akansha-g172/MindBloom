@@ -4,16 +4,20 @@ import { insights, INTENSITY, MOODS, moodScore } from "../../data.js";
 import { useWellness } from "../../store.jsx";
 
 export default function Mood() {
-  const { week, dispatch } = useWellness();
+  const { week, dispatch, saveMood } = useWellness();
   const today = week.find((day) => day.today) || week[week.length - 1];
   const [mood, setMood] = useState(today.mood);
   const [intensity, setIntensity] = useState(today.intensity);
   const [reflection, setReflection] = useState(today.reflection || "");
   const selected = MOODS.find((item) => item.id === mood);
 
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
-    dispatch({ type: "save-mood", mood, intensity, reflection });
+    try {
+      await saveMood(mood, intensity, reflection);
+    } catch (error) {
+      dispatch({ type: "toast", message: error.message });
+    }
   }
 
   return (

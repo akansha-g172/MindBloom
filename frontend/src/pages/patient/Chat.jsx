@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { craftReply, moodById } from "../../data.js";
+import { moodById } from "../../data.js";
 import { useWellness } from "../../store.jsx";
 
 const prompts = ["I feel calm", "Today feels hard", "I took my medicine"];
 
 export default function Chat() {
-  const { messages, dispatch, profile, detected } = useWellness();
+  const { messages, dispatch, profile, detected, sendChat } = useWellness();
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const [listening, setListening] = useState(false);
@@ -20,13 +20,8 @@ export default function Chat() {
     const content = text.trim();
     if (!content || typing) return;
     setDraft("");
-    dispatch({ type: "chat-user", text: content });
     setTyping(true);
-    const reply = craftReply(content, profile);
-    window.setTimeout(() => {
-      dispatch({ type: "chat-reply", ...reply });
-      setTyping(false);
-    }, 900);
+    sendChat(content).finally(() => setTyping(false));
   }
 
   function listen() {

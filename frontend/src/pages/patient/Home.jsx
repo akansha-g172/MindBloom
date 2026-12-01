@@ -9,7 +9,7 @@ const statusLabel = { taken: "Taken", missed: "Missed", pending: "Upcoming" };
 
 export default function Home() {
   const { profile, week, meds, messages, streak } = useWellness();
-  const today = week.find((day) => day.today) || week[week.length - 1];
+  const today = week.find((day) => day.today) || week[week.length - 1] || { mood: "neutral", reflection: "", logged: false };
   const mood = moodById(today.mood);
   const progress = todayProgress(meds);
   const next = meds.find((med) => med.status === "pending") || meds.find((med) => med.status === "missed");
@@ -34,8 +34,8 @@ export default function Home() {
                 {mood.emoji}
               </span>
               <div>
-                <h2>{mood.label}</h2>
-                <p className="muted">{today.reflection || "A feeling is enough. Words can wait."}</p>
+                <h2>{today?.logged === false ? "No check-in yet" : mood.label}</h2>
+                <p className="muted">{today?.logged === false ? "A feeling is enough. Words can wait." : today.reflection || "A feeling is enough. Words can wait."}</p>
               </div>
             </div>
           </div>

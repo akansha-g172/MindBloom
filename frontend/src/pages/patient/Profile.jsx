@@ -6,7 +6,7 @@ import { useWellness } from "../../store.jsx";
 
 export default function Profile() {
   const wellness = useWellness();
-  const { profile, privacy, notes, dyslexia, contrast, dispatch } = wellness;
+  const { profile, privacy, notes, dyslexia, contrast, dispatch, saveProfile, setPrivacy, setNotes, setComfort, logout } = wellness;
   const [form, setForm] = useState(profile);
   const navigate = useNavigate();
 
@@ -30,7 +30,7 @@ export default function Profile() {
         className="card stack"
         onSubmit={(event) => {
           event.preventDefault();
-          dispatch({ type: "profile", patch: form });
+          saveProfile(form).catch((error) => dispatch({ type: "toast", message: error.message }));
         }}
       >
         <h2>About you</h2>
@@ -61,25 +61,25 @@ export default function Profile() {
       </form>
       <section className="card stack">
         <h2>Notification preferences</h2>
-        <Toggle id="note-meds" label="Medication reminders" hint="A soft nudge at dose time." checked={notes.meds} onChange={(value) => dispatch({ type: "notes", key: "meds", value })} />
-        <Toggle id="note-checkin" label="Daily check-in" hint="Bloom can say hello once a day." checked={notes.checkin} onChange={(value) => dispatch({ type: "notes", key: "checkin", value })} />
-        <Toggle id="note-sounds" label="Soft sounds" hint="Saved for later. Nothing plays by itself." checked={notes.sounds} onChange={(value) => dispatch({ type: "notes", key: "sounds", value })} />
+        <Toggle id="note-meds" label="Medication reminders" hint="A soft nudge at dose time." checked={notes.meds} onChange={(value) => setNotes("meds", value).catch((error) => dispatch({ type: "toast", message: error.message }))} />
+        <Toggle id="note-checkin" label="Daily check-in" hint="Bloom can say hello once a day." checked={notes.checkin} onChange={(value) => setNotes("checkin", value).catch((error) => dispatch({ type: "toast", message: error.message }))} />
+        <Toggle id="note-sounds" label="Soft sounds" hint="Saved for later. Nothing plays by itself." checked={notes.sounds} onChange={(value) => setNotes("sounds", value).catch((error) => dispatch({ type: "toast", message: error.message }))} />
       </section>
       <section className="card stack">
         <h2>Privacy</h2>
-        <Toggle id="share-mood" label="Share mood with my parent" hint="Jordan can see feelings and trends." checked={privacy.shareMood} onChange={(value) => dispatch({ type: "privacy", key: "shareMood", value })} />
-        <Toggle id="share-words" label="Share written reflections" hint="Off keeps your sentences private." checked={privacy.shareReflections} onChange={(value) => dispatch({ type: "privacy", key: "shareReflections", value })} />
+        <Toggle id="share-mood" label="Share mood with my parent" hint="Jordan can see feelings and trends." checked={privacy.shareMood} onChange={(value) => setPrivacy("shareMood", value).catch((error) => dispatch({ type: "toast", message: error.message }))} />
+        <Toggle id="share-words" label="Share written reflections" hint="Off keeps your sentences private." checked={privacy.shareReflections} onChange={(value) => setPrivacy("shareReflections", value).catch((error) => dispatch({ type: "toast", message: error.message }))} />
       </section>
       <section className="card stack">
         <h2>Comfort</h2>
-        <Toggle id="font" label="Dyslexia-friendly type" hint="Lexend, with more open letter spacing." checked={dyslexia} onChange={(value) => dispatch({ type: "a11y", key: "dyslexia", value })} />
-        <Toggle id="contrast" label="High contrast" hint="Solid surfaces and darker text." checked={contrast} onChange={(value) => dispatch({ type: "a11y", key: "contrast", value })} />
+        <Toggle id="font" label="Dyslexia-friendly type" hint="Lexend, with more open letter spacing." checked={dyslexia} onChange={(value) => setComfort("dyslexia", value)} />
+        <Toggle id="contrast" label="High contrast" hint="Solid surfaces and darker text." checked={contrast} onChange={(value) => setComfort("contrast", value)} />
       </section>
       <button
         type="button"
         className="btn btn-ghost"
         onClick={() => {
-          dispatch({ type: "logout" });
+          logout();
           navigate("/");
         }}
       >

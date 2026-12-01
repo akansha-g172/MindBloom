@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useReducer } from "react";
+import { REFRESH_KEY, TOKEN_KEY, request } from "./api.js";
 import { clock, initialState } from "./data.js";
 
 const KEY = "mindbloom-ui-v1";
@@ -7,7 +8,13 @@ const WellnessContext = createContext(null);
 function load() {
   try {
     const raw = sessionStorage.getItem(KEY);
-    return raw ? { ...initialState(), ...JSON.parse(raw), toast: "" } : initialState();
+    const saved = raw ? JSON.parse(raw) : {};
+    return {
+      ...initialState(),
+      ...saved,
+      toast: "",
+      role: sessionStorage.getItem(TOKEN_KEY) ? saved.role || null : null,
+    };
   } catch {
     return initialState();
   }
@@ -15,72 +22,36 @@ function load() {
 
 function reducer(state, action) {
   switch (action.type) {
-    case "login":
-      return { ...state, role: action.role };
+    case "hydrate": {
+      const next = action.state;
+      return {
+        ...state,
+        role: next.role ?? state.role,
+        streak: next.streak,
+        detected: next.detected,
+        profile: next.profile,
+        privacy: next.privacy,
+        notes: next.notes,
+        dyslexia: next.comfort?.dyslexia ?? state.dyslexia,
+        contrast: next.comfort?.contrast ?? state.contrast,
+        meds: next.meds,
+        week: next.week,
+        messages: next.messages ?? [],
+        alerts: next.alerts ?? [],
+        adherence: next.adherence ?? null,
+        toast: action.toast ?? state.toast,
+      };
+    }
     case "logout":
-      return { ...state, role: null };
+      return { ...initialState(), role: null, dyslexia: state.dyslexia, contrast: state.contrast };
     case "a11y":
       return { ...state, [action.key]: action.value };
     case "toast":
       return { ...state, toast: action.message };
-    case "taken":
-      return {
-        ...state,
-        meds: state.meds.map((med) => (med.id === action.id ? { ...med, status: "taken" } : med)),
-        alerts: state.alerts.map((alert) =>
-          alert.id === "missed" && action.id === "midday" ? { ...alert, acknowledged: true } : alert
-        ),
-        toast: "Marked as taken.",
-      };
-    case "save-mood":
-      return {
-        ...state,
-        detected: action.mood,
-        week: state.week.map((day) =>
-          day.today ? { ...day, mood: action.mood, intensity: action.intensity, reflection: action.reflection } : day
-        ),
-        toast: "Today's feeling is saved.",
-      };
     case "chat-user":
       return {
         ...state,
-        messages: [...state.messages, { id: crypto.randomUUID(), role: "user", text: action.text, time: clock() }],
-      };
-    case "chat-reply":
-      return {
-        ...state,
-        detected: action.mood,
-        messages: [
-          ...state.messages,
-          {
-            id: crypto.randomUUID(),
-            role: "assistant",
-            text: action.text,
-            mood: action.mood,
-            support: action.support,
-            time: clock(),
-          },
-        ],
-      };
-    case "profile":
-      return { ...state, profile: { ...state.profile, ...action.patch }, toast: "Profile saved." };
-    case "privacy":
-      return {
-        ...state,
-        privacy: { ...state.privacy, [action.key]: action.value },
-        toast: "Privacy updated.",
-      };
-    case "notes":
-      return {
-        ...state,
-        notes: { ...state.notes, [action.key]: action.value },
-        toast: "Notification preference saved.",
-      };
-    case "ack":
-      return {
-        ...state,
-        alerts: state.alerts.map((alert) => (alert.id === action.id ? { ...alert, acknowledged: true } : alert)),
-        toast: "Alert settled.",
+        messages: [...state.messages, { id: crypto.randomUUID(), role: "user", text: action.text, time: action.time || clock() }],
       };
     default:
       return state;
@@ -106,7 +77,114 @@ export function WellnessProvider({ children }) {
     return () => window.clearTimeout(id);
   }, [state.toast]);
 
-  return <WellnessContext.Provider value={{ ...state, dispatch }}>{children}</WellnessContext.Provider>;
+  useEffect(() => {
+    if (!sessionStorage.getItem(TOKEN_KEY)) return undefined;
+    let active = true;
+    request("/api/users/me")
+      .then((data) => {
+        if (active) dispatch({ type: "hydrate", state: data });
+      })
+      .catch(() => {
+        sessionStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(REFRESH_KEY);
+        if (active) dispatch({ type: "logout" });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function login(email, password) {
+    const data = await request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+    sessionStorage.setItem(TOKEN_KEY, data.access_token);
+    sessionStorage.setItem(REFRESH_KEY, data.refresh_token);
+    dispatch({ type: "hydrate", state: data.state });
+    return data.state.role;
+  }
+
+  function logout() {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(REFRESH_KEY);
+    dispatch({ type: "logout" });
+  }
+
+  async function saveMood(mood, intensity, reflection) {
+    const data = await request("/api/mood", {
+      method: "POST",
+      body: JSON.stringify({ mood, intensity, reflection }),
+    });
+    dispatch({ type: "hydrate", state: data, toast: "Today's feeling is saved." });
+  }
+
+  async function markTaken(id) {
+    const data = await request(`/api/medications/${id}/taken`, { method: "POST" });
+    dispatch({ type: "hydrate", state: data, toast: "Marked as taken." });
+  }
+
+  async function sendChat(text) {
+    dispatch({ type: "chat-user", text, time: clock() });
+    try {
+      const data = await request("/api/chat/messages", {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      });
+      dispatch({ type: "hydrate", state: data });
+    } catch (error) {
+      dispatch({ type: "toast", message: error.message });
+      throw error;
+    }
+  }
+
+  async function saveProfile(profile) {
+    const data = await request("/api/users/me", {
+      method: "PATCH",
+      body: JSON.stringify({ profile }),
+    });
+    dispatch({ type: "hydrate", state: data, toast: "Profile saved." });
+  }
+
+  async function setPrivacy(key, value) {
+    const data = await request("/api/users/me", {
+      method: "PATCH",
+      body: JSON.stringify({ privacy: { [key]: value } }),
+    });
+    dispatch({ type: "hydrate", state: data, toast: "Privacy updated." });
+  }
+
+  async function setNotes(key, value) {
+    const data = await request("/api/users/me", {
+      method: "PATCH",
+      body: JSON.stringify({ notes: { [key]: value } }),
+    });
+    dispatch({ type: "hydrate", state: data, toast: "Notification preference saved." });
+  }
+
+  async function setComfort(key, value) {
+    dispatch({ type: "a11y", key, value });
+    if (!sessionStorage.getItem(TOKEN_KEY)) return;
+    const field = key === "dyslexia" ? "dyslexia" : "contrast";
+    const data = await request("/api/users/me", {
+      method: "PATCH",
+      body: JSON.stringify({ comfort: { [field]: value } }),
+    });
+    dispatch({ type: "hydrate", state: data });
+  }
+
+  async function settleAlert(id) {
+    const data = await request(`/api/caregiver/alerts/${id}/ack`, { method: "POST" });
+    dispatch({ type: "hydrate", state: data, toast: "Alert settled." });
+  }
+
+  return (
+    <WellnessContext.Provider
+      value={{ ...state, dispatch, login, logout, saveMood, markTaken, sendChat, saveProfile, setPrivacy, setNotes, setComfort, settleAlert }}
+    >
+      {children}
+    </WellnessContext.Provider>
+  );
 }
 
 export function useWellness() {

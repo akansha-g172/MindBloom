@@ -6,7 +6,7 @@ const tone = { taken: "ok", missed: "miss", pending: "wait" };
 const label = { taken: "Taken", missed: "Missed", pending: "Upcoming" };
 
 export default function Meds() {
-  const { meds, dispatch, notes } = useWellness();
+  const { meds, dispatch, notes, markTaken } = useWellness();
   const progress = todayProgress(meds);
 
   return (
@@ -37,7 +37,7 @@ export default function Meds() {
               <Badge tone={tone[med.status]}>{label[med.status]}</Badge>
             </div>
             {med.status === "missed" ? <p>This dose is still open. You can mark it if you took it.</p> : null}
-            <button type="button" className="btn btn-primary" disabled={med.status === "taken"} onClick={() => dispatch({ type: "taken", id: med.id })}>
+            <button type="button" className="btn btn-primary" disabled={med.status === "taken"} onClick={() => markTaken(med.id).catch((error) => dispatch({ type: "toast", message: error.message }))}>
               {med.status === "taken" ? "Taken" : "Mark as taken"}
             </button>
           </article>

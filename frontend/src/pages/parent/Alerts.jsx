@@ -5,7 +5,7 @@ import { useWellness } from "../../store.jsx";
 const tone = { important: "important", watch: "watch", note: "note" };
 
 export default function Alerts() {
-  const { alerts, dispatch, privacy } = useWellness();
+  const { alerts, dispatch, privacy, settleAlert } = useWellness();
   const visible = alerts.filter((alert) => privacy.shareMood || alert.kind !== "mood");
   const open = visible.filter((alert) => !alert.acknowledged);
   const settled = visible.filter((alert) => alert.acknowledged);
@@ -27,7 +27,7 @@ export default function Alerts() {
             <h2>{alert.title}</h2>
             <p>{alert.body}</p>
             <div className="row">
-              <button type="button" className="btn btn-primary" onClick={() => dispatch({ type: "ack", id: alert.id })}>
+              <button type="button" className="btn btn-primary" onClick={() => settleAlert(alert.id).catch((error) => dispatch({ type: "toast", message: error.message }))}>
                 Mark settled
               </button>
               {alert.kind === "medication" ? (

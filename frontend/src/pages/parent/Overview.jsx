@@ -6,10 +6,10 @@ import { useWellness } from "../../store.jsx";
 const tone = { important: "important", watch: "watch", note: "note" };
 
 export default function Overview() {
-  const { profile, week, meds, privacy, alerts } = useWellness();
+  const { profile, week, meds, privacy, alerts, adherence } = useWellness();
   const progress = todayProgress(meds);
-  const history = adherenceRate();
-  const score = wellnessScore(week);
+  const history = adherence?.total ? adherence : adherenceRate();
+  const score = wellnessScore(week, history.percent);
   const open = alerts.filter((alert) => !alert.acknowledged);
   const today = week.find((day) => day.today);
 

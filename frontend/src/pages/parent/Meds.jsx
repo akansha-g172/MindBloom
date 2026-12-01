@@ -6,10 +6,11 @@ const tone = { taken: "ok", missed: "miss", pending: "wait" };
 const label = { taken: "Taken", missed: "Missed", pending: "Upcoming" };
 
 export default function ParentMeds() {
-  const { meds } = useWellness();
+  const { meds, adherence } = useWellness();
   const progress = todayProgress(meds);
-  const history = adherenceRate();
-  const cells = november.map((level, index) => ({ day: index + 1, level }));
+  const history = adherence?.total ? adherence : adherenceRate();
+  const cells = adherence?.month?.length ? adherence.month : november.map((level, index) => ({ day: index + 1, level }));
+  const recent = adherence?.history?.length ? adherence.history : doseHistory;
 
   return (
     <div className="page">
@@ -39,7 +40,7 @@ export default function ParentMeds() {
         </ul>
       </section>
       <section className="card">
-        <MonthGrid cells={cells} caption="November adherence" />
+        <MonthGrid cells={cells} caption={adherence?.caption || "November adherence"} />
         <ul className="mix-legend">
           <li><i className="swatch-full" /> Every dose</li>
           <li><i className="swatch-partial" /> Partial</li>
@@ -49,7 +50,7 @@ export default function ParentMeds() {
       <section className="card">
         <h2>Recent days</h2>
         <ul className="plain">
-          {doseHistory.map((day) => (
+          {recent.map((day) => (
             <li key={day.label} className="history-row">
               <div className="spread">
                 <strong>{day.label}</strong>

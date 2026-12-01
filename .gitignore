@@ -11,6 +11,7 @@ frontend/dist/
 # Environment files
 .env
 .env.*
+!.env.example
 
 # Database
 *.db

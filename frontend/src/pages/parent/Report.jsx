@@ -4,11 +4,11 @@ import { adherenceRate, consistency, insights, moodScore, todayLabel, wellnessSc
 import { useWellness } from "../../store.jsx";
 
 export default function Report() {
-  const { profile, week, privacy } = useWellness();
-  const score = wellnessScore(week);
+  const { profile, week, privacy, adherence } = useWellness();
+  const history = adherence?.total ? adherence : adherenceRate();
+  const score = wellnessScore(week, history.percent);
   const mood = moodScore(week);
   const steady = consistency(week);
-  const history = adherenceRate();
   const lines = privacy.shareMood ? insights(week) : ["Mood details are private this week."];
   const summary = `${profile.name}’s wellness snapshot is ${score}. ${lines.join(" ")} These notes are observations, not a diagnosis.`;
 

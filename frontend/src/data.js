@@ -121,10 +121,9 @@ export function insights(days) {
   return lines;
 }
 
-export function wellnessScore(days) {
+export function wellnessScore(days, adherencePercent = adherenceRate().percent) {
   const mood = moodScore(days);
-  const history = adherenceRate().percent;
-  return Math.round(mood * 0.7 + history * 0.3);
+  return Math.round(mood * 0.7 + adherencePercent * 0.3);
 }
 
 export function craftReply(text, profile) {
@@ -197,6 +196,7 @@ export function initialState() {
       { id: "m2", role: "user", text: "A little quiet, but okay.", time: "8:12 AM" },
       { id: "m3", role: "assistant", text: "Quiet can still be a gentle day. I am right here with you.", mood: "calm", time: "8:12 AM" },
     ],
+    adherence: null,
     alerts: [
       {
         id: "missed",

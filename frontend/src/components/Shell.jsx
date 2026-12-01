@@ -32,7 +32,7 @@ const titles = {
 };
 
 export default function Shell() {
-  const { role, dispatch, toast, dyslexia, contrast, alerts, profile, privacy } = useWellness();
+  const { role, logout, setComfort, toast, dyslexia, contrast, alerts, profile, privacy } = useWellness();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const items = role === "parent" ? parentNav : patientNav;
@@ -40,7 +40,7 @@ export default function Shell() {
   const section = titles[pathname] || "MindBloom";
 
   function signOut() {
-    dispatch({ type: "logout" });
+    logout();
     navigate("/");
   }
 
@@ -82,7 +82,7 @@ export default function Shell() {
                 type="button"
                 className={dyslexia ? "icon-btn active" : "icon-btn"}
                 aria-pressed={dyslexia}
-                onClick={() => dispatch({ type: "a11y", key: "dyslexia", value: !dyslexia })}
+                onClick={() => setComfort("dyslexia", !dyslexia)}
               >
                 Readable font
               </button>
@@ -90,7 +90,7 @@ export default function Shell() {
                 type="button"
                 className={contrast ? "icon-btn active" : "icon-btn"}
                 aria-pressed={contrast}
-                onClick={() => dispatch({ type: "a11y", key: "contrast", value: !contrast })}
+                onClick={() => setComfort("contrast", !contrast)}
               >
                 Contrast
               </button>
